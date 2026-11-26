@@ -1,0 +1,15 @@
+{
+  "name": "vox-translate-bot",
+  "version": "1.0.0",
+  "description": "Telegram bot for English female text-to-speech",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "telegraf": "^4.16.3",
+    "axios": "^1.6.8",
+    "fluent-ffmpeg": "^2.1.2",
+    "dotenv": "^16.4.5"
+  }
+}
