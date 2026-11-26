@@ -4,13 +4,10 @@ const axios = require('axios');
 const fs = require('fs');
 const path = require('path');
 const ffmpeg = require('fluent-ffmpeg');
-const express = require('express');
 
 // --- Environment Variables ---
 const BOT_TOKEN = process.env.BOT_TOKEN;
 const ELEVENLABS_API_KEY = process.env.ELEVENLABS_API_KEY;
-// Railway provides the public domain in this variable
-const WEBHOOK_DOMAIN = process.env.RAILWAY_PUBLIC_DOMAIN; 
 
 if (!BOT_TOKEN || !ELEVENLABS_API_KEY) {
   console.error('ERROR: Missing BOT_TOKEN or ELEVENLABS_API_KEY in environment variables.');
@@ -18,10 +15,7 @@ if (!BOT_TOKEN || !ELEVENLABS_API_KEY) {
 }
 
 const bot = new Telegraf(BOT_TOKEN);
-const app = express();
-app.use(express.json());
 
-// Welcome Message
 const WELCOME_MESSAGE = `👋 Welcome to VoxTranslateBot!
 
 Turn your English text into natural-sounding female voice messages in seconds.
@@ -36,12 +30,10 @@ Simply send me any English text, and I will convert it into a clear female voice
 
 🚀 Send your text below to get started!`;
 
-// Start command
 bot.start((ctx) => {
   return ctx.reply(WELCOME_MESSAGE);
 });
 
-// Handle text messages (Voice Generation)
 bot.on('text', async (ctx) => {
   const userText = ctx.message.text.trim();
 
@@ -54,7 +46,6 @@ bot.on('text', async (ctx) => {
   }
 
   const processingMsg = await ctx.reply('⏳ Converting your text into a female voice...');
-
   const tempMp3 = path.join(__dirname, `temp_${Date.now()}.mp3`);
   const tempOgg = path.join(__dirname, `temp_${Date.now()}.ogg`);
 
@@ -106,26 +97,12 @@ bot.on('text', async (ctx) => {
   }
 });
 
-// --- WEBHOOK SETUP ---
-// Create the Express route that Telegram will send updates to
-app.use(bot.webhookCallback('/webhook'));
-
-// Start the Express server on the port Railway provides
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, '0.0.0.0', async () => {
-  console.log(`Webhook server is listening on port ${PORT}`);
-  
-  if (!WEBHOOK_DOMAIN) {
-    console.error("ERROR: RAILWAY_PUBLIC_DOMAIN is not set. Cannot set webhook.");
-    return;
-  }
-  
-  const webhookUrl = `https://${WEBHOOK_DOMAIN}/webhook`;
-  try {
-    await bot.telegram.setWebhook(webhookUrl);
-    console.log(`Webhook set successfully to: ${webhookUrl}`);
-    console.log("VoxTranslateBot is running in webhook mode!");
-  } catch (err) {
-    console.error("Failed to set webhook:", err.message);
-  }
+// Launch the bot (Polling Mode - No Domain Needed)
+bot.launch().then(() => {
+  console.log('VoxTranslateBot is running...');
+}).catch((err) => {
+  console.error('Failed to launch bot:', err);
 });
+
+process.once('SIGINT', () => bot.stop('SIGINT'));
+process.once('SIGTERM', () => bot.stop('SIGTERM'));
